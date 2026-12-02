@@ -1,5 +1,7 @@
 # explain-video
 
+**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português](README.pt-BR.md)
+
 把一个概念做成一条**带旁白的讲解视频**：讨论 → 讲解框架 → HTML 幻灯 → 口播稿 →
 TTS 人声 → 字幕 → 背景音乐 → Playwright 录屏 → ffmpeg 合成。
 

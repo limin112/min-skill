@@ -1,10 +1,10 @@
 # videoRemake
 
+**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português](README.pt-BR.md)
+
 **给一段视频，聊几句，出另一个版本。** 一个 [Claude Code](https://claude.com/claude-code) Skill：镜头运动、节奏、每个节拍的时间点都照原片，内容整个换掉——换世界观、换画风、换完整角色，或者一路穿越不同的画风。
 
 它管的是**怎么做出来**，不绑定任何视频模型或平台：生成视频这一步用什么由你定——自己的显卡和本地模型、任何视频平台的接口、或者在网页上手工生成再把片子放回来。
-
-*Give it a video and a sentence; it remakes the video with the same camera move and timing but a different world, art style or cast. The skill is the method, not a platform: the video-generation step is pluggable (your own GPU and local model, any video platform's API via a one-line command, or manual export/import through any web UI). Docs are in Chinese.*
 
 ```
 原片 ─▶ 拆片、看节拍 ─▶ 和你定节拍对照表 ─▶ 定妆图 ─▶ 逐张重绘关键帧（原片的人先换成灰模）

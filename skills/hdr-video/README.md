@@ -1,5 +1,7 @@
 # hdr-video
 
+**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português](README.pt-BR.md)
+
 把普通（SDR）视频或其中一段，转成 **10-bit HEVC / HLG / BT.2020** 的 HDR 文件：在 HDR 屏幕上，云、太阳、水面反光、
 金属高光会“发光”。还能做**左右对比**：同一个文件里左边 SDR、右边 HDR。
 

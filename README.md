@@ -1,5 +1,7 @@
 # min-skill
 
+**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português](README.pt-BR.md)
+
 我自己在用的 [Claude Code Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview) 和命令行工具合集。按需挑，不用全装。
 
 by [@MinLiBuilds](https://x.com/MinLiBuilds)
@@ -107,10 +109,13 @@ Skill 不用记命令，直接说需求，Claude 识别到就会触发：
 min-skill/
 ├── .claude-plugin/plugin.json      ← 让整个文件夹作为一个 skill 合集被加载
 ├── skills/                         ← Claude Code 加载的 skill
+│   ├── copy-kakasi/                ← SKILL.md + scripts/ + references/ + templates/ + examples/ + tests/
 │   ├── digital-human-koubo/        ← SKILL.md + scripts/ + references/ + templates/ + assets/ + examples/
 │   ├── explain-video/              ← SKILL.md + scripts/ + references/
+│   ├── FreeToken-Bots/             ← SKILL.md + bin/ + freetoken_bots/ + scripts/ + examples/ + tests/
 │   ├── handwriting-stand-up/       ← SKILL.md + engine/ + scripts/ + references/ + examples/
 │   ├── hdr-video/                  ← SKILL.md + scripts/ + references/
+│   ├── video-remake/               ← SKILL.md + scripts/ + references/ + templates/ + examples/ + tests/
 │   └── wechat-publish-template/    ← SKILL.md + assets/ + references/ + evals/
 └── tools/                          ← 独立工具，不是 skill，手动安装
     ├── deep-live-cam-web/          ← install.sh + start.sh + remote.sh + web_server.py + index.html
