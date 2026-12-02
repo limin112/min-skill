@@ -1,0 +1,22 @@
+{
+ "segments": [
+  {"id": "A", "start": 0, "len": 141,
+   "desc": "A knight on a black horse gallops down the muddy cobbled street away from the camera, townsfolk stepping back to either side; he turns left at the stone well at the end of the street.",
+   "cam": "The camera follows close behind the knight at the same speed, low and steady. The knight and horse stay the same size on screen the whole time.",
+   "sound": "Hooves on wet cobbles, a cloak snapping in the wind, distant market chatter."},
+  {"id": "B", "start": 140, "len": 124,
+   "desc": "The knight reins in his horse in front of the tavern and looks back over his shoulder toward the camera. Emotion: wary, out of breath.",
+   "cam": "The camera slows and stops behind him at shoulder height.",
+   "sound": "Hooves slowing to a stop, the horse snorting, rain dripping."}
+ ],
+ "keys": [
+  {"f": 0, "label": "出发", "cast": ["knight"],
+   "edit": "The street becomes the muddy cobbled street of the medieval town lined with half-timbered houses; the parked cars become market stalls and carts in the same places; the passers-by wear medieval wool cloaks and hoods."},
+  {"f": 70, "label": "路人让开", "anchor": true, "cast": ["knight"],
+   "edit": "The same street further along. The two figures stepping back on the left become a baker and a child in medieval dress, in the same poses, facing the street; the bus stop on the right becomes a stone well."},
+  {"f": 140, "label": "转弯", "cast": ["knight"],
+   "edit": "The junction becomes a small market square; the traffic light becomes a wooden signpost with a hanging lantern; the café on the corner becomes a tavern with a striped cloth awning and no writing."},
+  {"f": 263, "label": "回头", "cast": ["knight"],
+   "edit": "The café front becomes the tavern front with oak-framed leaded windows glowing with candlelight. The figure in the foreground, turned to look back over the shoulder at the camera, becomes the knight in the same pose, his face toward the camera."}
+ ]
+}

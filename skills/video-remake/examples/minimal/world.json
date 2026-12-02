@@ -1,0 +1,14 @@
+{
+ "setting": "a walled market town in medieval Europe around the year 1300 on a rainy spring day: a muddy cobbled street lined with half-timbered houses, blossom trees, hanging wooden shop signs.",
+ "style": "big-budget live-action medieval epic film, photorealistic, soft overcast daylight, natural muted earthy colours, real wool, linen, leather, timber and stone texture, cinematic motion blur; not a painting, not an illustration, not a 3D render",
+ "purge": "no cars, asphalt, road markings, traffic signs, street lamps, modern clothing, glasses, phones, plastic, printed letters or any writing",
+ "people": "clay",
+ "hero": {
+  "was": "the red sports car driving away from the camera in the centre of the frame",
+  "now": "a knight on a galloping black horse riding straight away from the camera, seen from directly behind: a red cloak streaming back, the horse about the same size on screen as the car"
+ },
+ "cast": {
+  "knight": {"label": "骑士", "name": "the knight",
+   "desc": "A fictional knight of about 35 with a short dark beard, wearing a steel helmet with the visor up, chain mail under a dark red surcoat, a long red wool cloak, riding a black warhorse with a plain leather saddle."}
+ }
+}

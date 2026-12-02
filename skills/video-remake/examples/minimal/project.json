@@ -1,0 +1,8 @@
+{
+ "title": "我的翻拍",
+ "source": "/abs/path/to/src/clip.mp4",
+ "source_rights": "own",
+ "size": [1152, 640],
+ "engine": "manual",
+ "seed": 20261201
+}
