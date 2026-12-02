@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""控制视频：原片 → 深度图视频（"白模"：只留形体和运动，不带原片的颜色、材质、脸）。在工程根目录跑。
+"""深度白模和抠人：要一台装了 Depth Anything 3 和 SAM3 的 ComfyUI（configure.py --host ...；不需要 H3 模型）。
+控制视频：原片 → 深度图视频（"白模"：只留形体和运动，不带原片的颜色、材质、脸）。在工程根目录跑。
 
-  python3 control.py depth [--res 756]      在 H3 机器上用 Depth Anything 3 把 ref/ref.mp4 整段转成深度 → ctrl/depth.mp4
-  python3 control.py people [--what person:16] 在 H3 机器上用 SAM3 把人抠出来 → ctrl/people.mp4（白 = 人）。关键帧重绘前把人换成灰模用，也给"只换人"模式当遮罩
+  python3 control.py depth [--res 756]      在 ComfyUI 机器上用 Depth Anything 3 把 ref/ref.mp4 整段转成深度 → ctrl/depth.mp4
+  python3 control.py people [--what person:16] 在 ComfyUI 机器上用 SAM3 把人抠出来 → ctrl/people.mp4（白 = 人）。关键帧重绘前把人换成灰模用，也给"只换人"模式当遮罩
   python3 control.py split                  按 plan.json 切成每段一个 → ctrl/<段>.mp4，并出检验图 qc/control.jpg（上原片、下白模）
   python3 control.py preview                原片 | 白模 左右对照视频 → qc/control_preview.mp4
 

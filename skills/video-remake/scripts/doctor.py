@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""检查环境。哪里都能跑。
+"""检查环境。哪里都能跑；在工程目录里跑会顺带检查这个工程选的生成方式。
 
-  python3 doctor.py          本机：ffmpeg、Pillow / numpy、Codex CLI、用户配置
-  python3 doctor.py --h3     再连 H3 机器：显卡、ComfyUI 版本、需要的节点、模型文件、队列
+  python3 doctor.py                  本机：ffmpeg、Pillow / numpy、Codex CLI；列出能用哪些方式生成视频
+  python3 doctor.py --engine <名字>   再细查这一种（h3：连机器查显卡、ComfyUI、节点、模型、队列；opendesign：密钥能不能用；自己接的：命令在不在）
+  python3 doctor.py --comfy          只查 ComfyUI 机器（深度白模、抠人要用它；--h3 是同一个意思）
 """
-import json, shutil, subprocess, sys
+import json, os, shlex, shutil, subprocess, sys
 from pathlib import Path
 
 ok = True
@@ -26,19 +27,39 @@ for mod, pip in (("PIL", "pillow"), ("numpy", "numpy")):
     except ImportError: line(False, pip, f"pip3 install {pip}")
 line(sys.version_info >= (3, 10), f"Python {sys.version.split()[0]}", "要 3.10 以上")
 line(bool(shutil.which("codex")), "Codex CLI（出图）", "装并登录 https://github.com/openai/codex")
-line(bool(shutil.which("ssh")), "ssh")
 
-try:
-    from common import config, config_path
-    c = config(); h = c.get("h3", {})
-    have = bool(h.get("host") and h.get("comfy_root") and h.get("ports"))
-    line(have, f"用户配置 {config_path()}", "问用户 H3 在哪，然后 configure.py --host <ssh别名|local> --comfy-root <路径> --ports 8188")
-except SystemExit as e:
-    have = False; line(False, "common.py 载入失败", str(e))
+from common import config, config_path, engine, load, opt, BUILTIN_ENGINES
 
-if "--h3" in sys.argv and have:
+c = config(); h = c.get("h3", {}); custom = c.get("engines", {})
+have = bool(h.get("host") and h.get("comfy_root") and h.get("ports"))
+od_key = bool(os.environ.get("OPENDESIGN_API_KEY")) or bool(c.get("opendesign", {}).get("env_file") and Path(c["opendesign"]["env_file"]).expanduser().exists())
+try: cur = (engine(need=False) or {}).get("name")
+except SystemExit as e: cur = None; line(False, "工程选的生成方式", str(e).splitlines()[0])
+want = opt("--engine") or ("h3" if "--h3" in sys.argv or "--comfy" in sys.argv else None)
+
+print(f"\n用什么生成视频（用户配置 {config_path()}）")
+mark = lambda n: "  ← 这个工程用的" if n == cur else ""
+print("  ✓ manual：不用配置，导出每段的包，自己去任何平台生成" + mark("manual"))
+for n, e in custom.items():
+    exe = (shlex.split(e.get("command", "")) or [""])[0]
+    line(bool(shutil.which(exe) or Path(exe).expanduser().exists()) or n != (want or cur), f"{n}：{e.get('command', '')[:70]}" + mark(n), f"命令 {exe} 找不到")
+print(("  ✓ " if have else "  – ") + "h3：自己部署的 ComfyUI + MiniMax H3" + ("" if have else "（没配置）") + mark("h3"))
+print(("  ✓ " if od_key else "  – ") + "opendesign：Open Design 媒体接口" + ("" if od_key else "（没有密钥）") + mark("opendesign"))
+if not cur: print("  还没定用哪一种：问用户，写进工程的 project.json（\"engine\"），或 configure.py --default-engine <名字>")
+if have and h["host"] != "local" and (want or cur) == "h3": line(bool(shutil.which("ssh")), "ssh")
+if (want or cur) == "h3" and not have: line(False, "h3 的配置", "问用户 ComfyUI 在哪，然后 configure.py --host <ssh别名|local> --comfy-root <路径> --ports 8188")
+if (want or cur) == "opendesign":
+    line(od_key, "opendesign 的密钥", "设环境变量 OPENDESIGN_API_KEY，或 configure.py --od-env-file <文件>")
+    if od_key and want == "opendesign":
+        os.environ["VIDEO_REMAKE_ENGINE"] = "opendesign"
+        r = subprocess.run([sys.executable, str(Path(__file__).parent / "gen_od.py"), "models"], capture_output=True, text=True, cwd=Path.cwd())
+        line(r.returncode == 0, "opendesign 接口连得上、密钥有效", (r.stderr or r.stdout).strip()[-200:])
+        if r.returncode == 0: print("      " + r.stdout.strip().replace("\n", "\n      "))
+if not have: print("  深度白模和抠人（control.py）要一台装了 Depth Anything 3 和 SAM3 的 ComfyUI；没有也能做：world.json 写 \"people\": \"source\"，生成时只靠首尾帧")
+
+if want == "h3" and have:
     import h3_client as h3
-    print("\nH3 机器")
+    print("\nComfyUI 机器")
     host = h3.host(); line(True, f"连得上（{'本机' if host == 'local' else 'ssh'}）")
     gpus = h3.rsh("nvidia-smi --query-gpu=index,name,memory.used,memory.total --format=csv,noheader,nounits", check=False).strip().splitlines()
     line(bool(gpus), f"显卡 {len(gpus)} 张", "nvidia-smi 没有输出")
@@ -58,6 +79,8 @@ if "--h3" in sys.argv and have:
                 "MiniMaxH3TurboLoRA": ("lora_name", h3.conf()["accel"]["lora"]), "UNETLoader": ("unet_name", m["fl2va"]), "CLIPLoader": ("clip_name", m["text_encoder"]),
                 "VAELoader": ("vae_name", m["video_vae"]), "ModelPatchLoader": ("name", m["control"]), "LoadDA3Model": ("model_name", m["depth"]),
                 "DA3Inference": None, "DA3Render": None, "SAM3_Detect": None, "CheckpointLoaderSimple": ("ckpt_name", m["sam3"]), "LoadVideo": None, "SaveVideo": None}
+        only_ctrl = "--comfy" in sys.argv          # 只做深度白模和抠人：不查 H3 的模型
+        if only_ctrl: need = {k: v for k, v in need.items() if k in ("LoadDA3Model", "DA3Inference", "DA3Render", "SAM3_Detect", "CheckpointLoaderSimple", "LoadVideo", "SaveVideo")}
         for node, want in need.items():
             info = (h3.api(p, f"/object_info/{node}") or {}).get(node)
             if not info: line(False, f"节点 {node}", "ComfyUI 太旧，或没装 Turbo 节点"); continue

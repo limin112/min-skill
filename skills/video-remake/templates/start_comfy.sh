@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ComfyUI 启动模板：拷到 H3 机器上按需修改，再配置
+# ComfyUI 启动模板：拷到 ComfyUI 机器上按需修改，再配置
 #   configure.py --start-command 'GPU={gpu} PORT={port} DYNVRAM={dynvram} COMFY=/path/to/ComfyUI PY=/path/to/python bash /path/to/start_comfy.sh'
 # 约定：后台启动 ComfyUI，并打印一行 pid=<进程号>。h3_fl.py 靠它登记，用完只停自己起的实例。
 # DYNVRAM=1：动态显存，和别人的任务共存，留 6G 余量。DYNVRAM=0：独占。

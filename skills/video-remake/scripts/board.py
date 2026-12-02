@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""节点图管理页：一个工程一页，把原片、定妆图、关键帧、白模、各段视频、成片连成一张图。在工程根目录跑。
+"""节点图管理页：一个工程一页，把原片、定妆图、关键帧、白模（有的话）、各段视频、成片连成一张图。在工程根目录跑。
 
   python3 board.py [--open]      → board.html（和素材放在一起，用相对路径；双击就能看）
 
@@ -8,11 +8,12 @@
 """
 import html, json, subprocess, sys
 from pathlib import Path
-from common import ROOT, FPS, load, plan, project, keyname, flag
+from common import ROOT, FPS, load, plan, project, keyname, flag, engine
 
 P = project(); D = plan(); WORLD = load("world.json"); CAST = WORLD.get("cast", {})
 SEGS = D["segments"]; KEYS = sorted(D["keys"], key=lambda k: k["f"])
-TITLE = P.get("title", "remake")
+TITLE = P.get("title", "remake"); ENGINE = engine(need=False) or {}
+CTRL = bool(ENGINE.get("control")) or any((ROOT / f"ctrl/{s['id']}.mp4").exists() for s in SEGS)      # 没有白模、生成时也不用它的工程：不画这一排
 CW, GAP = 300, 70                      # 列宽、列间距
 ROW = {"cast": 0, "src": 330, "key": 640, "ctrl": 960, "seg": 1290, "out": 1680}
 
@@ -32,7 +33,11 @@ def build():
     nodes, edges = [], []
     col = {k["f"]: i for i, k in enumerate(KEYS)}
     x_of = lambda f: 420 + col[f] * (CW + GAP)
-    state = json.loads((ROOT / "gen/state.json").read_text()) if (ROOT / "gen/state.json").exists() else {}
+    state = {}
+    for name in ("state.json", "od_state.json", "any_state.json"):         # 各种生成方式各记各的
+        if (ROOT / "gen" / name).exists():
+            d = json.loads((ROOT / "gen" / name).read_text()); state.update(d.get("segs", d))
+    dy = 0 if CTRL else ROW["seg"] - ROW["ctrl"]                            # 没有白模那一排时，下面的往上挪
 
     nodes.append({"id": "source", "kind": "video", "title": "原片", "sub": f"{SEGS[-1]['start'] + SEGS[-1]['len']} 帧 · 24fps", "x": 40, "y": ROW["src"], "w": 320,
                   "src": first(ROOT / "ref/ref.mp4"), "group": "src"})
@@ -53,22 +58,27 @@ def build():
     for s in SEGS:
         a, b = s["start"], s["start"] + s["len"] - 1
         xa, xb = x_of(a), x_of(b); w = 380; x = (xa + xb + CW) / 2 - w / 2
-        nodes.append({"id": f"ctrl_{s['id']}", "kind": "video", "title": f"白模 · 段 {s['id']}", "sub": f"帧 {a}–{b}", "x": x, "y": ROW["ctrl"], "w": w,
-                      "src": first(ROOT / f"ctrl/{s['id']}.mp4"), "group": "ctrl"})
+        if CTRL:
+            nodes.append({"id": f"ctrl_{s['id']}", "kind": "video", "title": f"白模 · 段 {s['id']}", "sub": f"帧 {a}–{b}", "x": x, "y": ROW["ctrl"], "w": w,
+                          "src": first(ROOT / f"ctrl/{s['id']}.mp4"), "group": "ctrl"})
         st = state.get(s["id"], {})
-        sub = f"{s['len']} 帧 · {s['len'] / FPS:.1f}s" + (f" · {st.get('steps')} 步 · 控制 {st.get('strength')}" if st else "")
-        nodes.append({"id": f"seg_{s['id']}", "kind": "video", "title": f"段 {s['id']}", "sub": sub, "x": x, "y": ROW["seg"], "w": w,
+        sub = f"{s['len']} 帧 · {s['len'] / FPS:.1f}s" + (f" · {st['steps']} 步 · 控制 {st.get('strength')}" if st.get("steps") else "") + (f" · {st['speed']} 倍速" if st.get("speed") else "")
+        nodes.append({"id": f"seg_{s['id']}", "kind": "video", "title": f"段 {s['id']}", "sub": sub, "x": x, "y": ROW["seg"] - dy, "w": w,
                       "src": first(ROOT / f"gen/{s['id']}.mp4"), "text": (s.get("desc", "") + ("\n\n镜头：" + s["cam"] if s.get("cam") else "") + ("\n\n声音：" + s["sound"] if s.get("sound") else "")),
                       "group": "seg"})
-        edges.append(["source", f"ctrl_{s['id']}", "ctrl"]); edges.append([f"ctrl_{s['id']}", f"seg_{s['id']}", "ctrl"])
+        if CTRL: edges.append(["source", f"ctrl_{s['id']}", "ctrl"]); edges.append([f"ctrl_{s['id']}", f"seg_{s['id']}", "ctrl"])
         for k in KEYS:
             if k["f"] in (a, b) or (k.get("anchor") and a < k["f"] < b): edges.append([f"key_{keyname(k['f'])}", f"seg_{s['id']}", "key"])
         edges.append([f"seg_{s['id']}", "final", "seg"])
     mid = (x_of(KEYS[0]["f"]) + x_of(KEYS[-1]["f"]) + CW) / 2
-    nodes.append({"id": "final", "kind": "video", "title": "成片", "sub": TITLE, "x": mid - 520, "y": ROW["out"], "w": 480, "src": first(ROOT / f"out/{TITLE}.mp4"), "group": "out"})
-    nodes.append({"id": "compare", "kind": "video", "title": "对照（原片 · 白模 · 成片）", "sub": "", "x": mid + 40, "y": ROW["out"], "w": 720, "src": first(ROOT / f"out/{TITLE}_对照.mp4"), "group": "out"})
+    nodes.append({"id": "final", "kind": "video", "title": "成片", "sub": TITLE, "x": mid - 520, "y": ROW["out"] - dy, "w": 480, "src": first(ROOT / f"out/{TITLE}.mp4"), "group": "out"})
+    cmp = sorted((ROOT / "out").glob(f"{TITLE}_对照*.mp4"), key=lambda p: p.stat().st_mtime)      # 三联、左右、带标记的：有哪个放哪个，取最新的
+    nodes.append({"id": "compare", "kind": "video", "title": "对照（原片 · 成片）", "sub": cmp[-1].stem.split("_对照")[-1].strip("_") if cmp else "", "x": mid + 40, "y": ROW["out"] - dy, "w": 720,
+                  "src": rel(cmp[-1]) if cmp else None, "group": "out"})
     edges.append(["final", "compare", "seg"])
-    return {"title": TITLE, "nodes": nodes, "edges": edges, "world": {"setting": WORLD.get("setting", ""), "style": WORLD.get("style", "")}}
+    rows = [["定妆", ROW["cast"]], ["原片帧", ROW["src"]], ["重绘关键帧", ROW["key"]]] + ([["白模（控制视频）", ROW["ctrl"]]] if CTRL else []) + \
+           [["生成的视频段" + (f"（{ENGINE['name']}）" if ENGINE else ""), ROW["seg"] - dy], ["成片", ROW["out"] - dy]]
+    return {"title": TITLE, "nodes": nodes, "edges": edges, "rows": rows, "world": {"setting": WORLD.get("setting", ""), "style": WORLD.get("style", "")}}
 
 
 PAGE = r"""<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -115,7 +125,7 @@ const COL={src:'--src',cast:'--cast',key:'--key',ctrl:'--ctrl',seg:'--seg',out:'
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 let notes={};try{notes=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const el={};
-[['定妆',0],['原片帧',330],['重绘关键帧',640],['白模（控制视频）',960],['生成的视频段',1290],['成片',1680]].forEach(([t,y])=>{
+G.rows.forEach(([t,y])=>{
   const d=document.createElement('div');d.className='rowlab';d.style.top=(y-24)+'px';d.textContent=t;world.appendChild(d)});
 for(const n of G.nodes){
   const d=document.createElement('div');d.className='node'+(n.src?'':' miss');d.style.cssText=`left:${n.x}px;top:${n.y}px;width:${n.w}px`;

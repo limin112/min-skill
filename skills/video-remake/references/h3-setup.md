@@ -1,6 +1,8 @@
-# H3：这条路线要装什么
+# 自己的 ComfyUI：H3、深度、抠人要装什么
 
-videoRemake 不带模型，也不写任何机器地址。H3 由用户自己部署，地址由用户自己指定。
+这一篇只和两件事有关：`engine` 选了 `h3`（用自己部署的 MiniMax H3 生成），或者要做深度白模和抠人（`control.py`，只需要下表里加粗的 Depth Anything 3 和 SAM 3.1，不需要 H3）。用别的方式生成、也不做白模的，不用看。
+
+videoRemake 不带模型，也不写任何机器地址。机器由用户自己部署，地址由用户自己指定。
 
 ## 协议，先看
 [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE)，原文为准：

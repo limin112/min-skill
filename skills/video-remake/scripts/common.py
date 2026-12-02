@@ -9,8 +9,8 @@ except ImportError:
 
 SKILL = Path(__file__).resolve().parent.parent
 ROOT = Path.cwd()
-FPS = 24                              # H3 固定 24 帧/秒
-MIN_LEN, MAX_LEN = 124, 362           # H3 训练区间（约 5–15 秒），帧数是 17k+5
+FPS = 24                              # 工程里一律 24 帧/秒：原片先转成它，各段生成后也对齐到它
+MIN_LEN, MAX_LEN = 124, 362           # 只在用 H3 时检查：它的训练区间（约 5–15 秒），帧数是 17k+5
 MAX_IMAGES = 5                        # Codex 一次最多看 5 张图
 RIGHTS = {"own", "licensed", "public-domain", "study-only"}
 OK_JOB = re.compile(r"^[A-Za-z0-9_-]+$")
@@ -47,22 +47,47 @@ def size(P=None):
     return W, H
 
 
-def engine():
-    """用什么生成：h3（默认，自己部署的 MiniMax H3，gen.py）或 opendesign（Open Design 媒体接口上的视频模型，gen_od.py）"""
-    e = (load("project.json", need=False) or {}).get("engine", "h3")
-    if e not in ("h3", "opendesign"): sys.exit(f"project.json 的 engine 写的是 {e}：只能是 h3 或 opendesign")
+BUILTIN_ENGINES = ("h3", "opendesign", "manual")
+
+
+def engine(need=True):
+    """用什么生成视频。skill 不绑定任何一家：project.json 的 engine（或用户配置的 default_engine）写名字。
+      manual      什么平台都行：导出每段的首帧、尾帧、提示词，用户自己去生成，把片子放回来
+      <自己起的名>  用户配置 engines.<名字>.command 里的一条命令（任何平台的接口、本地模型）
+      h3          自带的适配：用户自己部署的 MiniMax H3（ComfyUI），吃控制视频和段内锚点
+      opendesign  自带的适配：Open Design 媒体接口上的视频模型
+    → {"name", "type", "control"（吃不吃控制视频）, "anchors"（吃不吃段内锚点）, ...用户配置里的项}；还没定时 need=False 返回 None。"""
+    c = config(); custom = c.get("engines", {})
+    name = os.environ.get("VIDEO_REMAKE_ENGINE") or (load("project.json", need=False) or {}).get("engine") or c.get("default_engine")
+    if not name:
+        if not need: return None
+        sys.exit("还没定用什么生成视频。问用户，然后写进 project.json 的 engine（或 configure.py --default-engine）：\n"
+                 "  manual      什么平台都行：脚本导出每段的首帧、尾帧、提示词，你去平台上生成，把片子放回来\n"
+                 "  <名字>      你自己接的平台或本地模型：configure.py --engine <名字> --command '...'\n"
+                 "  h3          自己部署的 MiniMax H3（ComfyUI）\n"
+                 "  opendesign  Open Design 媒体接口\n"
+                 + (f"  已经配置过的：{', '.join(custom)}\n" if custom else "") + "细节见 references/engines.md")
+    if name in custom:
+        e = {"jobs": 1, **custom[name], "name": name, "type": "command"}
+        if not e.get("command"): sys.exit(f"用户配置里 engines.{name} 没有 command（configure.py --engine {name} --command '...'）")
+        e["control"] = "{control}" in e["command"]; e["anchors"] = False
+    elif name in BUILTIN_ENGINES:
+        e = {"name": name, "type": name, "control": name == "h3", "anchors": name == "h3"}
+    else:
+        sys.exit(f"project.json 的 engine 写的是 {name}：自带的有 {' / '.join(BUILTIN_ENGINES)}，"
+                 f"用户配置里的有 {', '.join(custom) or '（还没有）'}。接别的平台：configure.py --engine {name} --command '...'")
     return e
 
 
 def plan():
-    """plan.json：segments（分段）+ keys（关键帧）。检查相邻两段共用一帧；用 H3 时还检查帧数落在它的格子上。"""
+    """plan.json：segments（分段）+ keys（关键帧）。检查相邻两段共用一帧；段的长度按所用的生成方式检查。"""
     D = load("plan.json"); segs = D["segments"]
-    h3 = engine() == "h3"
+    h3 = (engine(need=False) or {}).get("type") == "h3"
     for i, s in enumerate(segs):
         L = s["len"]
         if h3 and ((L - 5) % 17 or not MIN_LEN <= L <= MAX_LEN):
-            sys.exit(f"段 {s['id']} 的 len={L}：要是 17k+5，且在 {MIN_LEN}–{MAX_LEN} 之间（124、141、158、175、192…）")
-        if not h3 and L < 12:
+            sys.exit(f"段 {s['id']} 的 len={L}：用 H3 时要是 17k+5，且在 {MIN_LEN}–{MAX_LEN} 之间（124、141、158、175、192…）")
+        if L < 12:
             sys.exit(f"段 {s['id']} 的 len={L}：太短了，至少 12 帧（半秒）")
         if i and s["start"] != segs[i - 1]["start"] + segs[i - 1]["len"] - 1 and not s.get("cut"):
             sys.exit(f"段 {s['id']} 的 start={s['start']}：一镜到底时要等于上一段最后一帧（{segs[i-1]['start'] + segs[i-1]['len'] - 1}），"

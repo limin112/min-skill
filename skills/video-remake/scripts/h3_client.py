@@ -1,8 +1,8 @@
-"""连接用户自己部署的 MiniMax H3（ComfyUI）：SSH 到 GPU 机器，或者就在本机。
+"""连接用户自己部署的 ComfyUI（engine = h3 用它生成；control.py 用它做深度白模和抠人）：SSH 到 GPU 机器，或者就在本机。
 
 地址全部来自用户配置（configure.py 写入），这里不写任何默认地址。
 host 可以是一个 ssh 别名、一组别名（依次试，比如局域网优先、VPN 备用），或 "local"（ComfyUI 就在这台机器上）。
-和 ComfyUI 的 HTTP 通信都在 H3 机器上用 curl 发出去，所以本机不需要能直连它的端口。
+和 ComfyUI 的 HTTP 通信都在那台机器上用 curl 发出去，所以本机不需要能直连它的端口。
 """
 import hashlib, json, os, re, shlex, shutil, subprocess, sys, time
 from pathlib import Path
@@ -31,9 +31,10 @@ def conf():
         c = config().get("h3", {})
         host = os.environ.get("VIDEO_REMAKE_H3_HOST") or c.get("host")
         if not host or not c.get("comfy_root") or not c.get("ports"):
-            sys.exit(f"还没配置 H3（{config_path()}）。问用户要 H3 机器的 ssh 别名（或 local）和 ComfyUI 路径，然后：\n"
+            sys.exit(f"还没配置自己的 ComfyUI 机器（{config_path()}）。问用户要它的 ssh 别名（或 local）和 ComfyUI 路径，然后：\n"
                      f"  python3 {SKILL}/scripts/configure.py --host <ssh别名|local> --comfy-root <ComfyUI路径> --ports 8188\n"
-                     "没有自己的 H3：出图、切片这些步骤还能做，H3 这一步做不了。部署见 references/h3-setup.md")
+                     "没有这样的机器也能做：生成视频换一种方式（project.json 的 engine，见 references/engines.md）；"
+                     "深度白模和抠人跳过，world.json 写 \"people\": \"source\"。部署见 references/h3-setup.md")
         _conf = {**DEFAULTS, **c, "host": host, "ports": [int(p) for p in c["ports"]],
                  "models": {**DEFAULTS["models"], **c.get("models", {})}, "accel": {**DEFAULTS["accel"], **c.get("accel", {})}}
     return _conf
@@ -52,7 +53,7 @@ def host():
         if c == "local": _host = c; return c
         if subprocess.run(["ssh", *SSH_OPTS, "-o", "ConnectTimeout=8", c, "true"], capture_output=True).returncode == 0:
             _host = c; return c
-    sys.exit(f"连不上 H3 机器（试过 {', '.join(cands)}）。检查网络和 ssh 配置，或 python3 {SKILL}/scripts/configure.py --host <别名> 改地址")
+    sys.exit(f"连不上 ComfyUI 机器（试过 {', '.join(cands)}）。检查网络和 ssh 配置，或 python3 {SKILL}/scripts/configure.py --host <别名> 改地址")
 
 
 def is_local(): return host() == "local"
@@ -62,7 +63,7 @@ def rsh(cmd, data=None, check=True):
     args = ["bash", "-c", cmd] if is_local() else ["ssh", *SSH_OPTS, host(), cmd]
     r = subprocess.run(args, input=data, capture_output=True, text=True)
     if check and r.returncode != 0:
-        sys.exit(f"H3 机器上的命令失败：{cmd[:120]}\n{r.stderr.strip()[-800:]}")
+        sys.exit(f"ComfyUI 机器上的命令失败：{cmd[:120]}\n{r.stderr.strip()[-800:]}")
     return r.stdout
 
 
@@ -114,7 +115,7 @@ def start_servers(n):
     if len(ports) >= n: return ports[:n]
     if not C.get("start_command"):
         if ports: print(f"只有 {len(ports)} 个实例在跑（要 {n} 个），没配 start_command，就用这些", flush=True); return ports
-        sys.exit(f"ComfyUI 没在跑（查了端口 {C['ports']}）。在 H3 机器上起好它，或配置 start_command 让脚本来起（见 references/h3-setup.md）")
+        sys.exit(f"ComfyUI 没在跑（查了端口 {C['ports']}）。在那台机器上起好它，或配置 start_command 让脚本来起（见 references/h3-setup.md）")
     q = rsh("nvidia-smi --query-gpu=index,memory.free --format=csv,noheader,nounits")
     free = sorted(((int(b), int(a)) for a, b in (l.split(",") for l in q.strip().splitlines())), reverse=True)
     mine = _mine(); used = {s["gpu"] for s in mine["servers"]}
@@ -136,7 +137,7 @@ def start_servers(n):
             if api(port, "/system_stats"): ports.append(port); break
             time.sleep(5)
         else:
-            print(f"  :{port} 6 分钟没起来，到 H3 机器上看 ComfyUI 的日志", flush=True)
+            print(f"  :{port} 6 分钟没起来，到那台机器上看 ComfyUI 的日志", flush=True)
     if not ports: sys.exit("一个 ComfyUI 都没起来")
     return ports
 

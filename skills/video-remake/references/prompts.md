@@ -1,6 +1,6 @@
 # 提示词怎么写
 
-模板已经写在脚本里（`art.py` 的 `cast_prompt` / `key_prompt`，`gen.py` 的 `prompt_for`）。要填的是 `world.json` 的 `setting` / `style` / `purge` / `hero` / `cast`，和 `plan.json` 每张关键帧的 `edit`、每段的 `desc` / `cam` / `sound`。都用英文写。
+模板已经写在脚本里（`art.py` 的 `cast_prompt` / `key_prompt`，`segs.py` / `gen_h3.py` 的 `prompt_for`）。要填的是 `world.json` 的 `setting` / `style` / `purge` / `hero` / `cast`，和 `plan.json` 每张关键帧的 `edit`、每段的 `desc` / `cam` / `sound`。都用英文写。
 
 ## 先做节拍对照表（给用户看的，中文）
 把原片按时间列出来，右边写新世界观里的对应物。原则：**形状对得上、趣味不丢、那个时代真有**。
@@ -28,14 +28,14 @@
 
 > high-budget Japanese anime feature film, hand-drawn cel animation look: clean confident line art, flat cel shading with two-tone shadows, richly painted backgrounds, vivid but harmonious colours, speed lines and smear frames on fast motion; not photorealistic, not 3D, not Western cartoon
 
-实拍类的最后一句（not a painting…）不能省，不然关键帧会带插画味，H3 跟着跑偏。
+实拍类的最后一句（not a painting…）不能省，不然关键帧会带插画味，视频模型跟着跑偏。
 
 ## hero：被镜头跟拍的主体
 `was` 写原片里它是什么、在画面哪里；`now` 写新的。**视角、朝向、大小、长度全部写死**：
 > a war arrow flying straight away from the camera into the scene, seen from directly behind and slightly above: nearest to the camera is its tail — three white goose-feather fletchings bound with red silk thread around a bronze nock — and the slim dark-red lacquered shaft is strongly foreshortened, pointing toward the vanishing point, with a small bronze arrowhead at its far end. It is an ordinary arrow about 80 cm long, small and compact on screen, never lying sideways across the frame and never a long pole (match the arrow design sheet)
 
-不写死的后果（实测）：有的关键帧画成从后面看，有的画成横在画面中间；H3 在两张之间让它转圈，再加上控制视频里原物的形状，最后拉成一根伸向远处的长杆。
-这句话在每段的 `cam` 里再说一遍（H3 看不到 `world.json`）。
+不写死的后果（实测）：有的关键帧画成从后面看，有的画成横在画面中间；视频模型在两张之间让它转圈，再加上控制视频里原物的形状，最后拉成一根伸向远处的长杆。
+这句话在每段的 `cam` 里再说一遍（视频模型看不到 `world.json`）。
 
 ## cast：定妆
 出现在两张以上关键帧里的人、贯穿全片的道具才需要。`desc` 写到能画出来为止：
@@ -58,11 +58,11 @@
 好例子：
 > The inside of the bus becomes the inside of a large, long horse-drawn carriage: dark carved wooden window frames with lattice, pale silk curtains, the yellow poles become yellow-lacquered wooden posts. The figure on the left shielding the face becomes a lady in a cream silk robe with her hair in a bun, in the same recoiling pose; the bearded figure on the right becomes a bearded gentleman in a dark scholar's robe and black gauze hat; the other passengers wear Ming dress. Outside the windows: the ancient street with blossom trees and tiled-roof buildings.
 
-## 段的 desc / cam / sound（给 H3）
-H3 看得到首帧、尾帧、锚点和白模，看不到剧情。`desc` 按时间顺序讲这一段发生了什么：
+## 段的 desc / cam / sound（给视频模型）
+视频模型看得到首帧、尾帧（有的还看得到锚点和白模），看不到剧情。`desc` 按时间顺序讲这一段发生了什么：
 - 每个节拍一句：谁、做什么、结果怎样。动词要具体（pierces / bursts into / recoil to either side / catches it between index and middle fingers）。
 - 炸开、碎掉的东西写**碎成什么**（"bursts into glittering amber shards"），不写会糊成一团。
-- 转场处写"只有…充满画面，没有别人出现"，不然 H3 会往空档里塞人。
+- 转场处写"只有…充满画面，没有别人出现"，不然模型会往空档里塞人。
 - 有人的段写情绪：`Emotion: unbothered, slightly bored, quietly amused.`
 - 写**状态**不写来回动作：
   > The single candied hawthorn on its thin stick stays in the corner of his mouth the whole time; he never takes it out, and no other skewer, candy or stick ever appears.
@@ -101,4 +101,4 @@ H3 看得到首帧、尾帧、锚点和白模，看不到剧情。`desc` 按时�
 每张关键帧写 `"style": "ink"`，每段写它**主要**的画风，并在 `desc` 开头交代变化：
 > The whole picture starts as an ink-wash painting and, as the arrow flies on, turns stroke by stroke into a black-and-white manga drawing.
 
-一段的首帧和尾帧画风不同，H3 在这一段里自己过渡。画风跨度大的地方，把分段点正好放在想换画风的节拍上。
+一段的首帧和尾帧画风不同，视频模型在这一段里自己过渡。画风跨度大的地方，把分段点正好放在想换画风的节拍上。

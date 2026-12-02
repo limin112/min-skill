@@ -2,15 +2,16 @@
 """拼成片。在工程根目录跑。
 
   python3 finish.py cut [--audio source|gen|mix] [--tag t1]    各段接起来（相邻两段共用的那一帧只留一次）+ 配音轨 → out/<title>.mp4
-  python3 finish.py compare [--no-depth] [--labels "A,B"]                      原片 | 白模 | 成片 三联对照 → out/<title>_对照.mp4；--no-depth 只要原片 | 成片 → out/<title>_对照_左右.mp4
+  python3 finish.py compare [--depth|--no-depth] [--labels "A,B"]  对照版。生成时用了控制视频（白模）的：原片 | 白模 | 成片 → out/<title>_对照.mp4；
+                                                                没用的：原片 | 成片 → out/<title>_对照_左右.mp4。--depth / --no-depth 自己指定。--labels 给每一屏左上角打标记
   python3 finish.py seams                                       每个接缝前后两帧并排 → qc/seams.jpg（看接缝跳不跳）
   python3 finish.py strip [--step 12]                           成片每 N 帧一格，和原片上下对照 → qc/result_*.jpg
 
---audio：source = 用原片的声音（默认，节奏和原片完全一致）；gen = 用 H3 自己生成的声音；mix = 两个叠在一起（原片为主）。
+--audio：source = 用原片的声音（默认，节奏和原片完全一致）；gen = 用视频模型自己生成的声音；mix = 两个叠在一起（原片为主）。
 """
 import sys
 from pathlib import Path
-from common import ROOT, FPS, project, size, plan, keyname, ffmpeg, probe, sheet, opt, flag
+from common import ROOT, FPS, project, size, plan, keyname, ffmpeg, probe, sheet, opt, flag, engine
 
 P = project(); W, H = size(P); D = plan(); SEGS = D["segments"]
 TAG = opt("--tag", "")
@@ -33,7 +34,7 @@ def do_cut():
     if miss: sys.exit(f"这些段还没生成：{miss}（gen.py run）")
     OUT.mkdir(exist_ok=True); mode = opt("--audio", "source")
     src_audio = ROOT / "ref/audio.wav"
-    if mode in ("source", "mix") and not src_audio.exists(): print("原片没有音轨，改用 H3 生成的声音"); mode = "gen"
+    if mode in ("source", "mix") and not src_audio.exists(): print("原片没有音轨，改用视频模型生成的声音"); mode = "gen"
     args, fc, va, aa = [], [], [], []
     for i, (s, f) in enumerate(zip(SEGS, files)):
         args += ["-i", f]; skip = 1 if i and not s.get("cut") else 0     # 和上一段共用的首帧丢掉
@@ -58,7 +59,8 @@ def do_cut():
 def do_compare():
     if not FINAL.exists(): sys.exit("先跑 finish.py cut")
     cutv = f"trim=start_frame={T0},setpts=PTS-STARTPTS,"
-    three = (ROOT / "ctrl/depth.mp4").exists() and not flag("--no-depth")       # --no-depth：只要原片和成片左右两屏
+    used = bool((engine(need=False) or {}).get("control"))                      # 生成时白模有没有当控制用：没用的话放在中间会让人误会
+    three = (ROOT / "ctrl/depth.mp4").exists() and (flag("--depth") or (used and not flag("--no-depth")))
     pw = 640 if three else 960
     ins = ["-i", ROOT / "ref/ref.mp4"]; parts = [f"[0:v]{cutv}scale={pw}:-2[a]"]; n = 2
     if three: ins += ["-i", ROOT / "ctrl/depth.mp4"]; parts.append(f"[1:v]{cutv}scale={pw}:-2[b]"); n = 3
@@ -76,7 +78,7 @@ def do_compare():
             d.text((i * pw + m + px - x0, m + py - y0), t, font=f, fill=(255, 255, 255, 255))
         (ROOT / "qc/tmp").mkdir(parents=True, exist_ok=True); lp = ROOT / "qc/tmp/compare_labels.png"; L.save(lp)
         ins += ["-i", lp]; parts.append(f"[v0][{n}:v]overlay=0:0[v]")
-    o = OUT / f"{TITLE}{'_' + TAG if TAG else ''}_对照{'' if three or not (ROOT / 'ctrl/depth.mp4').exists() else '_左右'}{'_标注' if labels else ''}.mp4"
+    o = OUT / f"{TITLE}{'_' + TAG if TAG else ''}_对照{'' if three else '_左右'}{'_标注' if labels else ''}.mp4"
     ffmpeg(*ins, "-filter_complex", ";".join(parts), "-map", "[v]", "-map", f"{n - 1}:a?", "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", o)
     print(f"✓ {o.relative_to(ROOT)}（左原片 · {'中白模 · ' if n == 3 else ''}右成片）")
 
