@@ -1,8 +1,8 @@
 # copyKakasi
 
-**一镜一镜重拍一段视频，只把演员换成你。** 一个 [Claude Code](https://claude.com/claude-code) Skill：构图、机位、动作、节奏、配乐都照原片，演员换成你本人、明确同意的成年人或 AI 虚构角色。目前在本地 MiniMax H3 + Codex（gpt-image）上跑通；换远程视频 API 同理，把首尾帧生成这一步换掉就行，仓库里暂未内置。
+**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português](README.pt-BR.md)
 
-*Remake a video shot by shot with a different cast (yourself, a consenting adult, or a fictional AI character), tested end to end with local MiniMax H3 + Codex (gpt-image). A remote video API works the same way by swapping the first/last-frame generation step, though none is built in yet. Docs are in Chinese.*
+**一镜一镜重拍一段视频，只把演员换成你。** 一个 [Claude Code](https://claude.com/claude-code) Skill：构图、机位、动作、节奏、配乐都照原片，演员换成你本人、明确同意的成年人或 AI 虚构角色。目前在本地 MiniMax H3 + Codex（gpt-image）上跑通；换远程视频 API 同理，把首尾帧生成这一步换掉就行，仓库里暂未内置。
 
 ▶ **演示**：[demo.mp4](examples/demo.mp4)（30 秒 · 1080p · 9 MB）· **推文**：[https://x.com/MinLiBuilds/status/2118188301123514550](https://x.com/MinLiBuilds/status/2118188301123514550)
 

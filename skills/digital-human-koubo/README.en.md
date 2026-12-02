@@ -1,8 +1,10 @@
 # digital-human-koubo · Any article → a locally generated digital-human explainer video
 
-[中文](README.md) · **English** · [日本語](README.ja.md)
+[中文](README.md) · **English** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português](README.pt-BR.md)
 
 **Give it an article; get back a multi-character explainer video with animated figures and bilingual subtitles.** Every model runs locally and is open source — no cloud generation service. A new article means new data, not new code.
+
+> The skill's own instructions and reference docs (`SKILL.md`, `references/`) are written in Chinese. Claude follows them whatever language you talk to it in.
 
 ```
 article ─▶ script.json (multiple characters · multiple languages · one declarative `visual` per segment)

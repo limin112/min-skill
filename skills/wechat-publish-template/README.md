@@ -1,5 +1,7 @@
 # wechat-publish-template
 
+**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português](README.pt-BR.md)
+
 [![一个 Skill 减少 30 分钟排版 — 创建真正可用的 Skill 完整教程](assets/post-cover.jpg)](https://x.com/MinLiBuilds/status/2055980925452968351?s=20)
 
 **配套教程**：[创建真正可用的 Skill 完整教程 — 拆解公众号排版](https://x.com/MinLiBuilds/status/2055980925452968351?s=20) · [@MinLiBuilds](https://x.com/MinLiBuilds)

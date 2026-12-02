@@ -1,5 +1,7 @@
 # handwriting-stand-up
 
+**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português](README.pt-BR.md)
+
 给一段**手写字的录屏**（或一张手写字照片），做成一个**单文件 HTML 的“续集”**：
 
 1. 先在 iPhone 模型里播放你的原视频；

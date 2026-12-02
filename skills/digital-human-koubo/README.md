@@ -1,6 +1,6 @@
 # digital-human-koubo · 任意文章 → 本地数字人讲解视频
 
-**中文** · [English](README.en.md) · [日本語](README.ja.md)
+**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português](README.pt-BR.md)
 
 **给它一篇文章，出一条多角色、带配图动画和双语字幕的讲解片。** 全程本地开源模型，不接任何云端生成服务；换一篇文章只写数据，不改代码。
 

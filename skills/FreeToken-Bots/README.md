@@ -1,5 +1,7 @@
 # FreeToken-Bots v1.1
 
+**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português](README.pt-BR.md)
+
 **免费模型雷达 + 额度管理 + 零费用路由**，覆盖 OpenRouter 和 OpenCode Zen。
 
 两个平台的免费模型，官方允许的用法不一样，FreeToken-Bots 按各自的规则接入：
